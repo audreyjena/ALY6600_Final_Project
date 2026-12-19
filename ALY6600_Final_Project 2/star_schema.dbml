@@ -1,0 +1,80 @@
+Table dim_customer {
+  customer_key varchar(32) [pk]
+  customer_id int
+  first_name varchar
+  last_name varchar
+  customer_name varchar
+  email varchar
+  phone varchar
+  zip varchar
+  city varchar
+  state varchar
+  loyalty_tier varchar
+  signup_date date
+  effective_start_at timestamp
+  effective_end_at timestamp
+  is_current boolean
+}
+
+Table dim_restaurant {
+  restaurant_key varchar(32) [pk]
+  restaurant_id int
+  restaurant_name varchar
+  cuisine varchar
+  zip varchar
+  city varchar
+  state varchar
+  commission_rate decimal
+  is_active boolean
+}
+
+Table dim_menu_item {
+  menu_item_key varchar(32) [pk]
+  item_id int
+  restaurant_id int
+  item_name varchar
+  item_category varchar
+  base_price decimal
+}
+
+Table dim_driver {
+  driver_key varchar(32) [pk]
+  driver_id int
+  driver_name varchar
+  vehicle_type varchar
+  region varchar
+  hire_date date
+  driver_status varchar
+}
+
+Table dim_date {
+  date_key int [pk]
+  full_date date
+  day_of_month int
+  day_of_week_number int
+  day_name varchar
+  month_number int
+  month_name varchar
+  quarter_number int
+  year_number int
+  week_of_year int
+}
+
+Table fct_order_line {
+  order_line_key varchar(32) [pk]
+  order_id_dd int
+  customer_key varchar(32) [ref: > dim_customer.customer_key]
+  restaurant_key varchar(32) [ref: > dim_restaurant.restaurant_key]
+  menu_item_key varchar(32) [ref: > dim_menu_item.menu_item_key]
+  driver_key varchar(32) [ref: > dim_driver.driver_key]
+  date_key int [ref: > dim_date.date_key]
+  order_datetime timestamp
+  item_id int
+  quantity int
+  unit_price decimal
+  line_total decimal
+  discount decimal
+  tip decimal
+  payment_method varchar
+  order_status varchar
+}

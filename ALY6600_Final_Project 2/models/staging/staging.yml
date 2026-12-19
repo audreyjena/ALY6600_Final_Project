@@ -1,0 +1,74 @@
+version: 2
+
+models:
+  - name: stg_fp_customers
+    description: Cleaned customer source records; missing email and phone values remain null rather than being invented.
+    columns:
+      - name: customer_id
+        tests:
+          - not_null # A missing customer identifier makes customer history and fact joins impossible.
+          - unique # Duplicate source IDs would create ambiguous customer dimension records.
+      - name: loyalty_tier
+        tests:
+          - accepted_values:
+              values: ['Bronze', 'Silver', 'Gold'] # Unexpected labels would fragment customer segment reporting.
+
+  - name: stg_fp_drivers
+    description: Cleaned driver profile records.
+    columns:
+      - name: driver_id
+        tests:
+          - not_null # A driver must have a source identifier to join to delivery activity.
+          - unique # Duplicate IDs could multiply order-line facts after the driver join.
+      - name: driver_status
+        tests:
+          - accepted_values:
+              values: ['Active', 'Inactive'] # Other values need review before operational reporting.
+
+  - name: stg_fp_menu_items
+    description: Cleaned menu catalog with standardized category labels.
+    columns:
+      - name: item_id
+        tests:
+          - not_null # Every purchased item must map to a catalog identifier.
+          - unique # Duplicate catalog IDs would multiply item-level facts.
+      - name: restaurant_id
+        tests:
+          - relationships:
+              to: ref('stg_fp_restaurants')
+              field: restaurant_id # An item assigned to an unknown restaurant breaks restaurant analysis.
+
+  - name: stg_fp_restaurants
+    description: Cleaned restaurant partner profiles.
+    columns:
+      - name: restaurant_id
+        tests:
+          - not_null # Restaurant identity is required to analyze partner performance.
+          - unique # Duplicate restaurant IDs would inflate revenue after joins.
+
+  - name: stg_fp_orders
+    description: Cleaned order-line source with standardized status and payment labels.
+    columns:
+      - name: order_id
+        tests:
+          - not_null # Each line must be traceable to an order; order_id is intentionally not unique.
+      - name: customer_id
+        tests:
+          - relationships:
+              to: ref('stg_fp_customers')
+              field: customer_id # Orphan customer IDs prevent customer-level analysis.
+      - name: restaurant_id
+        tests:
+          - relationships:
+              to: ref('stg_fp_restaurants')
+              field: restaurant_id # Orphan restaurants make partner revenue incomplete.
+      - name: driver_id
+        tests:
+          - relationships:
+              to: ref('stg_fp_drivers')
+              field: driver_id # Orphan driver IDs hide deliveries from driver reporting.
+      - name: item_id
+        tests:
+          - relationships:
+              to: ref('stg_fp_menu_items')
+              field: item_id # Orphan item IDs break menu-item and category reporting.

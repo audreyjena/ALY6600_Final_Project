@@ -1,0 +1,11 @@
+version: 2
+
+sources:
+  - name: food_delivery
+    schema: "{{ env_var('DBT_SOURCE_SCHEMA', 'PUBLIC') }}"
+    tables:
+      - name: FP_CUSTOMERS
+      - name: FP_DRIVERS
+      - name: FP_MENU_ITEMS
+      - name: FP_RESTAURANTS
+      - name: FP_ORDERS

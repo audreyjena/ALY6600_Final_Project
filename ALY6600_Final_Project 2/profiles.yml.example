@@ -1,0 +1,16 @@
+# Copy this file to ~/.dbt/profiles.yml and replace the placeholders.
+# Do not commit your real password, private key, or account credentials.
+aly6600_final_project:
+  target: dev
+  outputs:
+    dev:
+      type: snowflake
+      account: YOUR_SNOWFLAKE_ACCOUNT_IDENTIFIER
+      user: YOUR_USERNAME
+      password: YOUR_PASSWORD
+      role: YOUR_ROLE
+      database: YOUR_DATABASE
+      warehouse: YOUR_WAREHOUSE
+      schema: ANALYTICS
+      threads: 4
+      client_session_keep_alive: false

@@ -1,0 +1,115 @@
+version: 2
+
+models:
+  - name: dim_customer
+    description: Customer dimension with Type 2 history captured by snap_customer_history.
+    columns:
+      - name: customer_key
+        description: Surrogate version key; unique for each customer history version.
+        tests:
+          - not_null # Missing keys would prevent reliable fact-to-customer joins.
+          - unique # Duplicate version keys would multiply fact rows in Tableau.
+      - name: customer_id
+        description: Stable source-system customer identifier shared by all versions.
+        tests:
+          - not_null # Every dimension version must map to a source customer.
+      - name: loyalty_tier
+        description: Customer segment retained historically through the Type 2 snapshot.
+        tests:
+          - accepted_values:
+              values: ['Bronze', 'Silver', 'Gold'] # Unknown tiers would fragment customer segmentation.
+
+  - name: dim_restaurant
+    description: Restaurant profile used to compare partner and cuisine performance.
+    columns:
+      - name: restaurant_key
+        tests:
+          - not_null # Required to join restaurant descriptors to order lines.
+          - unique # Prevents duplicated restaurant matches and inflated sales.
+      - name: restaurant_id
+        tests:
+          - not_null # Every restaurant row needs its source identifier.
+          - unique # This source dimension is current-state and has one row per restaurant.
+
+  - name: dim_menu_item
+    description: Menu item catalog context for item and category analysis.
+    columns:
+      - name: menu_item_key
+        tests:
+          - not_null # Fact rows need a valid item surrogate key.
+          - unique # Duplicate keys would multiply item-level revenue after joins.
+      - name: item_id
+        tests:
+          - not_null # Every menu item must retain its source identifier.
+          - unique # The source catalog contains one current row per item.
+
+  - name: dim_driver
+    description: Driver profile for delivery operations analysis.
+    columns:
+      - name: driver_key
+        tests:
+          - not_null # Required for a stable driver-to-fact relationship.
+          - unique # Duplicate keys would inflate driver-level measures.
+      - name: driver_id
+        tests:
+          - not_null # Every driver row must map to a source driver.
+          - unique # Current source has one row per driver.
+
+  - name: dim_date
+    description: Calendar attributes derived from order_datetime.
+    columns:
+      - name: date_key
+        tests:
+          - not_null # Every fact date must resolve to a calendar key.
+          - unique # One row per calendar date is required for correct date joins.
+      - name: full_date
+        tests:
+          - not_null # Calendar rows must have a real date.
+          - unique # Duplicate dates would duplicate fact rows in time-series views.
+
+  - name: fct_order_line
+    description: One row per order and menu-item combination; order_id_dd is the degenerate order identifier.
+    columns:
+      - name: order_line_key
+        tests:
+          - not_null # Missing row keys make line-level records hard to identify.
+          - unique # Duplicate fact keys can double-count quantity and revenue.
+      - name: order_id_dd
+        tests:
+          - not_null # Each fact row must be traceable to an order.
+      - name: customer_key
+        tests:
+          - not_null # Missing customer keys prevent customer-segment analysis.
+          - relationships:
+              to: ref('dim_customer')
+              field: customer_key # Orphan keys break customer joins and dashboard filters.
+      - name: restaurant_key
+        tests:
+          - not_null # Each order line must identify its restaurant.
+          - relationships:
+              to: ref('dim_restaurant')
+              field: restaurant_key # Orphans make restaurant revenue incomplete.
+      - name: menu_item_key
+        tests:
+          - not_null # Each order line must identify the purchased menu item.
+          - relationships:
+              to: ref('dim_menu_item')
+              field: menu_item_key # Orphans break category and item-level analysis.
+      - name: driver_key
+        tests:
+          - relationships:
+              to: ref('dim_driver')
+              field: driver_key # Orphan driver keys would hide activity from driver reporting.
+      - name: date_key
+        tests:
+          - not_null # A missing date prevents time-series reporting.
+          - relationships:
+              to: ref('dim_date')
+              field: date_key # Orphan dates break calendar-based dashboard views.
+      - name: quantity
+        tests:
+          - not_null # Missing quantities invalidate units-sold metrics.
+      - name: order_status
+        tests:
+          - accepted_values:
+              values: ['Delivered', 'Cancelled'] # Standardized statuses prevent split or invalid status groups.
